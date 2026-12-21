@@ -2,7 +2,7 @@
   "name": "encore",
   "displayName": "Encore",
   "version": "0.1.0",
-  "description": "Build backends in TypeScript and Go with automatic infrastructure. Includes MCP integration for inspecting services, querying databases, analyzing traces, and calling endpoints. Plus rules, skills, and commands for the full Encore workflow.",
+  "description": "Use the Encore Cloud SDK with your TypeScript or Go framework. Run services and infrastructure locally, inspect traces with MCP, and deploy to your AWS or Google Cloud account.",
   "author": {
     "name": "Encore",
     "email": "hello@encore.dev"

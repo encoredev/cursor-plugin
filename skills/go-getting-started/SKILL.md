@@ -1,176 +1,22 @@
 ---
 name: encore-go-getting-started
-description: Get started with Encore Go.
+description: "Create a Go app with the Encore Cloud SDK and verify it locally."
 ---
 
-# Getting Started with Encore Go
+# Start a Go app
 
-## Instructions
+Install the [Encore CLI](https://encore.dev/docs/quick-start) and Go. From the parent directory for a new project, run
 
-### Install Encore CLI
-
-```bash
-# macOS
-brew install encoredev/tap/encore
-
-# Linux/WSL
-curl -L https://encore.dev/install.sh | bash
-
-# Windows (PowerShell)
-iwr https://encore.dev/install.ps1 | iex
-```
-
-### Create a New App
-
-```bash
-# Interactive - choose from templates
-encore app create my-app
-
-# Or start with a blank Go app
-encore app create my-app --example=hello-world
-```
-
-### Project Structure
-
-A minimal Encore Go app:
-
-```
-my-app/
-├── encore.app           # App configuration
-├── go.mod               # Go module
-└── hello/               # A service (package with API)
-    └── hello.go         # API endpoints
-```
-
-### The encore.app File
-
-```cue
-// encore.app
-{
-    "id": "my-app"
-}
-```
-
-This file marks the root of your Encore app. The `id` is your app's unique identifier.
-
-### Create Your First API
-
-In Encore Go, any package with an `//encore:api` endpoint becomes a service:
-
-```go
-// hello/hello.go
-package hello
-
-import "context"
-
-type Response struct {
-    Message string `json:"message"`
-}
-
-//encore:api public method=GET path=/hello
-func Hello(ctx context.Context) (*Response, error) {
-    return &Response{Message: "Hello, World!"}, nil
-}
-```
-
-### Run Your App
-
-```bash
-# Start the development server
+```sh
+encore app new demo --template hello-world-go
+cd demo
 encore run
-
-# Your API is now available at http://localhost:4000
 ```
 
-### Open the Local Dashboard
+Open a second terminal and run `curl http://api.localhost:4000/hello/World`. Use the port printed by the CLI. From the app directory, inspect the trace with `encore dashboard`. The template supplies a service and gateway, so you can edit the handler and repeat the request.
 
-```bash
-# Opens the local development dashboard
-encore run
-# Then visit http://localhost:9400
-```
+For an existing backend, initialize it in place with `encore app init` if it has no Encore manifest. Follow `encore-go-service` to connect `sdk.encore.dev/v2` to its server. Leave current infrastructure in place while verifying the integration.
 
-The dashboard shows:
-- All your services and endpoints
-- Request/response logs
-- Database queries
-- Traces and spans
+Local development works without a cloud account. Use `deploy` when the developer wants to connect AWS or Google Cloud.
 
-### Common CLI Commands
-
-| Command | Description |
-|---------|-------------|
-| `encore run` | Start the local development server |
-| `encore test` | Run tests (uses `go test` under the hood) |
-| `encore db shell <db>` | Open a psql shell to a database |
-| `encore gen client` | Generate API client code |
-| `encore app link` | Link to an existing Encore Cloud app |
-
-### Add Path Parameters
-
-```go
-type GetUserParams struct {
-    ID string
-}
-
-type User struct {
-    ID   string `json:"id"`
-    Name string `json:"name"`
-}
-
-//encore:api public method=GET path=/users/:id
-func GetUser(ctx context.Context, params *GetUserParams) (*User, error) {
-    return &User{ID: params.ID, Name: "John"}, nil
-}
-```
-
-### Add a Database
-
-```go
-// db.go
-package hello
-
-import "encore.dev/storage/sqldb"
-
-var db = sqldb.NewDatabase("mydb", sqldb.DatabaseConfig{
-    Migrations: "./migrations",
-})
-```
-
-Create a migration:
-
-```sql
--- hello/migrations/1_create_table.up.sql
-CREATE TABLE items (
-    id SERIAL PRIMARY KEY,
-    name TEXT NOT NULL
-);
-```
-
-### Query the Database
-
-```go
-import "encore.dev/storage/sqldb"
-
-type Item struct {
-    ID   int
-    Name string
-}
-
-func getItem(ctx context.Context, id int) (*Item, error) {
-    item, err := sqldb.QueryRow[Item](ctx, db, `
-        SELECT id, name FROM items WHERE id = $1
-    `, id)
-    if err != nil {
-        return nil, err
-    }
-    return item, nil
-}
-```
-
-### Next Steps
-
-- Add more endpoints (see `encore-go-api` skill)
-- Add authentication (see `encore-go-auth` skill)
-- Add infrastructure like Pub/Sub, cron jobs (see `encore-go-infrastructure` skill)
-- Deploy to Encore Cloud: `encore app link` then `git push encore`
+[Cloud SDK reference](https://github.com/encoredev/skills/tree/main/skills/encore-getting-started)

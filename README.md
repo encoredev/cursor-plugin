@@ -1,64 +1,43 @@
 # Encore Plugin for Cursor
 
-Build backends in TypeScript and Go with automatic infrastructure. This plugin provides rules, skills, an MCP server, an agent, and commands for building Encore applications in Cursor.
+Use the [Encore Cloud SDK](https://encore.dev/docs) in Cursor to run a backend and its infrastructure locally. Start with a working example or add the SDK to a TypeScript or Go service. Keep your router, middleware and the infrastructure you already operate.
 
-## What's included
+## Set up Cursor
 
-### MCP Server
+1. [Install the Encore CLI](https://encore.dev/docs/quick-start) and check that `encore` is on Cursor's PATH.
+2. Install the Encore plugin from Cursor Marketplace. In Cursor's MCP settings, check that `encore-mcp` is enabled. Keep one Encore server across your plugin, user and workspace settings.
+3. Open the app folder in Cursor. Ask the agent to list the services and the routes each gateway exposes.
 
-The plugin configures Cursor to connect to your Encore app via the [Model Context Protocol](https://modelcontextprotocol.io). Cursor launches the MCP server automatically through the plugin's `mcp.json` config. You just need your app running with `encore run` for the tools to return live data.
+The plugin starts [Encore MCP](https://encore.dev/docs/mcp) with `encore mcp`. A single server handles all workspaces. Local tools take an absolute app path and can start the components they need. To grant the agent access to deployed environments, run `encore mcp login` separately and select the apps and permissions.
 
-The MCP server gives the agent:
+## Start from scratch
 
-- **Inspect services & APIs**: view all services, endpoints, auth handlers, and middleware
-- **Query databases**: run SQL against your app's PostgreSQL databases
-- **Call endpoints**: test any API endpoint and inspect the response
-- **Analyze traces**: read distributed traces to debug errors and find performance bottlenecks
-- **Browse Pub/Sub**: see topics, subscriptions, and message delivery
-- **Check caches**: inspect cache keyspaces and their configuration
-- **View cron jobs**: see all scheduled jobs and their endpoints
-- **Read source files**: access any file in the project
-- **Search docs**: look up Encore documentation without leaving the editor
+```sh
+encore app new demo --template hello-world-typescript
+cd demo
+encore run
+```
 
-### Rules
+For Go, choose `hello-world-go`. In a second terminal, call the template's gateway with `curl http://api.localhost:4000/hello/World`. Use the port printed by the CLI if it differs. Run `encore dashboard` in the app folder to inspect the request.
 
-Encore conventions for TypeScript and Go: API definitions, service structure, infrastructure primitives (databases, Pub/Sub, cron, caching, object storage, secrets), auth patterns, and project layout.
+## Add the SDK to an existing project
 
-### Skills
+Run `encore app init` once at the project root if the project doesn't have an Encore manifest. In the directory containing the server, add `encore.service.json` and connect the existing request handler to the SDK. With Express, the startup change can be as small as replacing `app.listen(...)` with `await run(app)`. In Go, pass your `http.Handler` to `encore.Run`.
 
-- **create-service**: scaffold a new Encore service with endpoints, database, and infrastructure
-- **add-infrastructure**: add databases, Pub/Sub topics, cron jobs, caches, object storage, or secrets to an existing service
-- **debug-traces**: diagnose errors and performance issues using distributed traces from the MCP server
+Follow the [TypeScript](skills/service/SKILL.md) or [Go](skills/go-service/SKILL.md) example to configure the entry point, declare routes and expose only the intended paths. Try `encore run` with the current dependencies first. The SDK can manage new resources alongside your existing database, queues or other infrastructure.
 
-### Agent
+## Work with the assistant
 
-`encore-assistant`: a backend development assistant that uses the MCP server to understand your architecture before writing code. It inspects existing services, follows your project's patterns, and verifies changes through traces.
+The `encore-assistant` agent uses language rules, skills and MCP tools to inspect the app, make changes and verify them. Try these prompts.
 
-### Commands
+- “Create a billing service with a private health endpoint.” ([create-service](skills/create-service/SKILL.md))
+- “Add a Postgres database for invoices. Keep the existing customer database.” ([add-infrastructure](skills/add-infrastructure/SKILL.md))
+- “Find the slowest step in my last checkout request.” ([debug-traces](skills/debug-traces/SKILL.md))
 
-- **run-app**: start the app locally with `encore run`
-- **deploy**: deploy to Encore Cloud or build a Docker image for self-hosting
+Use [run-app](commands/run-app.md) to start a local session. For an [AWS or Google Cloud deployment](https://encore.dev/docs/platform/deploy/own-cloud), [deploy](commands/deploy.md) walks through linking your app, selecting the account and environment, and checking the rollout. Managed deployments to your cloud require a [paid plan](https://encore.dev/pricing) after any trial, plus your cloud provider's charges. You can also build a Docker image for self-hosting.
 
-## Setup
+## More resources
 
-1. [Install the Encore CLI](https://encore.dev/docs/install)
-2. Create or open an Encore project
-3. Replace `${ENCORE_APP_ID}` in the MCP config with your app ID (find it with `encore app ls`)
-4. Run `encore run` to start your app. The MCP server launches automatically through Cursor, but needs the app running to provide trace data, database access, and endpoint testing.
-
-## Example prompts
-
-Once the plugin is installed and your app is running:
-
-- "Add a PostgreSQL database to the users service with a migrations table for profiles"
-- "Create a Pub/Sub topic for order events and a subscription that sends confirmation emails"
-- "My /api/checkout endpoint is returning 500s, check the traces and find out why"
-- "Add a cron job that cleans up expired sessions every hour"
-- "Show me all the services and how they connect to each other"
-- "Query the users database and show me the schema"
-
-## Links
-
-- [Encore Documentation](https://encore.dev/docs)
-- [Encore GitHub](https://github.com/encoredev/encore)
-- [Discord Community](https://encore.dev/discord)
+- [Using your own framework](https://encore.dev/docs/frameworks)
+- [Encore's Cloud SDK skills and language references](https://github.com/encoredev/skills)
+- [Discord community](https://encore.dev/discord)
