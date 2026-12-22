@@ -1,47 +1,18 @@
 ---
 name: add-infrastructure
-description: Add infrastructure primitives (databases, Pub/Sub, cron jobs, caching, object storage, secrets) to an Encore service. Use when the user wants to add a database, queue, cache, storage bucket, cron job, or secret.
+description: "Add a database, bucket, topic, cache, schedule or secret using the Cloud SDK alongside existing dependencies."
 ---
 
-# Add Infrastructure to an Encore Service
+# Add a resource to a service
 
-## When to use
+Find the owning service and inspect `encore debug meta --format json` for existing declarations. Check which resources are externally managed. Reuse an existing connection or SDK reference when appropriate. Keep live data and unrelated infrastructure in place.
 
-- User wants to add a database, pub/sub topic, cron job, cache, object storage bucket, or secret
-- User mentions needing background jobs, message queues, or scheduled tasks
+Use `encore-infrastructure` for TypeScript or `encore-go-infrastructure` for Go. For PostgreSQL use the matching database skill. Use literal names and review naming changes carefully because deployments can provision separate resources.
 
-## Instructions
+1. Add the declaration and wire it into a real operation. Keep secrets out of commands, source and logs.
+2. Check the resulting metadata. Exercise the operation locally with `encore run` and inspect it in `encore dashboard`.
+3. Cover success and failure with `encore test`. Report any schema, cloud permission or cost implications before deployment.
 
-1. Use the MCP server (`get_services`, `get_databases`, `get_pubsub`) to understand existing infrastructure before adding new resources.
+Consult [Redis](https://github.com/encoredev/skills/tree/main/skills/encore-redis), [cron](https://github.com/encoredev/skills/tree/main/skills/encore-cron) and [secrets](https://github.com/encoredev/skills/tree/main/skills/encore-secret) for resource-specific options.
 
-2. Declare infrastructure at the module level, not inside functions. Infrastructure declarations are static.
-
-3. For databases:
-   - Use `new SQLDatabase("name", { migrations: "./migrations" })`
-   - Create migration files in the service's `migrations/` directory
-   - Migration files must be numbered: `1_create_tables.up.sql`, `2_add_index.up.sql`
-
-4. For Pub/Sub:
-   - Define a typed `Topic` with a delivery guarantee
-   - Create `Subscription` handlers in the consuming service
-   - The topic and subscription can be in different services
-
-5. For cron jobs:
-   - Use `new CronJob("name", { every: "1h", endpoint: fn })` or `new CronJob("name", { schedule: "0 * * * *", endpoint: fn })`
-   - The endpoint must be an existing API endpoint in the same service
-   - `every` takes duration strings: `"1h"`, `"30m"`, `"2h"`. `schedule` takes cron expressions.
-
-6. For caching:
-   - Create a `CacheCluster`, then define `CacheKeyspace` instances with typed keys and values
-   - Always set a `defaultExpiry`
-
-7. For object storage:
-   - Use `new Bucket("name", { versioned: false })`
-
-8. For secrets:
-   - Use `secret("SecretName")` from `encore.dev/config`
-   - Tell the user to set values with `encore secret set --dev SecretName`
-
-## Key rule
-
-All infrastructure is declared in code. Never create Terraform files, Docker Compose files, or YAML configuration. Encore provisions everything automatically.
+[Cloud SDK reference](https://github.com/encoredev/skills/tree/main/skills/encore-getting-started)

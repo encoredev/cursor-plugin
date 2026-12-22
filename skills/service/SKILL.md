@@ -1,205 +1,41 @@
 ---
 name: encore-service
-description: Structure and organize Encore.ts services.
+description: "Configure an existing TypeScript server with the Encore Cloud SDK and an HTTP gateway."
 ---
 
-# Encore Service Structure
+# Connect a TypeScript service
 
-## Instructions
+In a project without an Encore manifest, run `encore app init` once at the repository root. In the server directory, run `npm install @encore.dev/sdk` or the equivalent for its package manager. Services can be siblings. Keep each service outside other service directories.
 
-### Creating a Service
+For a service named `orders`, add `encore.service.json` beside `server.ts`.
 
-Every Encore service needs an `encore.service.ts` file:
-
-```typescript
-// encore.service.ts
-import { Service } from "encore.dev/service";
-
-export default new Service("my-service");
-```
-
-### Minimal Service Structure
-
-```
-my-service/
-├── encore.service.ts    # Service definition (required)
-├── api.ts               # API endpoints
-└── db.ts                # Database (if needed)
-```
-
-## Application Patterns
-
-### Single Service (Recommended Start)
-
-Best for new projects - start simple, split later if needed:
-
-```
-my-app/
-├── package.json
-├── encore.app
-├── encore.service.ts
-├── api.ts
-├── db.ts
-└── migrations/
-    └── 001_initial.up.sql
-```
-
-### Multi-Service
-
-For distributed systems with clear domain boundaries:
-
-```
-my-app/
-├── encore.app
-├── package.json
-├── user/
-│   ├── encore.service.ts
-│   ├── api.ts
-│   └── db.ts
-├── order/
-│   ├── encore.service.ts
-│   ├── api.ts
-│   └── db.ts
-└── notification/
-    ├── encore.service.ts
-    └── api.ts
-```
-
-### Large Application (System-based)
-
-Group related services into systems:
-
-```
-my-app/
-├── encore.app
-├── commerce/
-│   ├── order/
-│   │   └── encore.service.ts
-│   ├── cart/
-│   │   └── encore.service.ts
-│   └── payment/
-│       └── encore.service.ts
-├── identity/
-│   ├── user/
-│   │   └── encore.service.ts
-│   └── auth/
-│       └── encore.service.ts
-└── comms/
-    ├── email/
-    │   └── encore.service.ts
-    └── push/
-        └── encore.service.ts
-```
-
-## Service-to-Service Calls
-
-Import other services from `~encore/clients`:
-
-```typescript
-import { user } from "~encore/clients";
-
-export const getOrderWithUser = api(
-  { method: "GET", path: "/orders/:id", expose: true },
-  async ({ id }): Promise<OrderWithUser> => {
-    const order = await getOrder(id);
-    const orderUser = await user.get({ id: order.userId });
-    return { ...order, user: orderUser };
+```json
+{
+  "name": "orders",
+  "lang": "typescript",
+  "entry": "server.ts",
+  "api": {
+    "specs": [{ "type": "http", "name": "orders", "prefix": "/" }],
+    "expose": [{ "gateway": "api", "path": "/health" }]
   }
-);
+}
 ```
 
-## When to Split Services
+Reuse the `api` gateway if it exists. Otherwise create `encore.gateway.json` containing `{"name": "api"}` beside `encore.service.json`. For multiple services in separate directories, place `gateway/encore.gateway.json` in a sibling directory, alongside `orders/`. A gateway and a service may share one directory. Nesting either directory inside the other causes `ENC0020`. This example exposes only `/health`. Omit `expose` and the gateway for a private service.
 
-Split when you have:
+For Express, replace `app.listen(...)` with `await run(app)` from `@encore.dev/sdk` after registering middleware and routes. The example uses Express with ES modules and a Node version that strips TypeScript types by default (22.18+). If the project already has a dev script, use the manifest’s `dev.script` setting to run it.
 
-| Signal | Action |
-|--------|--------|
-| Different scaling needs | Split (e.g., auth vs analytics) |
-| Different deployment cycles | Split |
-| Clear domain boundaries | Split |
-| Shared database tables | Keep together |
-| Tightly coupled logic | Keep together |
-| Just organizing code | Use folders, not services |
+```ts
+import express from "express";
+import { run } from "@encore.dev/sdk";
 
-## Service with Middleware
-
-```typescript
-import { Service } from "encore.dev/service";
-import { middleware } from "encore.dev/api";
-
-const loggingMiddleware = middleware(
-  { target: { all: true } },
-  async (req, next) => {
-    console.log(`Request: ${req.requestMeta?.path}`);
-    return next(req);
-  }
-);
-
-export default new Service("my-service", {
-  middlewares: [loggingMiddleware],
+const app = express();
+app.get("/health", (_req, res) => {
+  res.sendStatus(204);
 });
+await run(app);
 ```
 
-### Middleware Targeting
+Run `encore run` and check for HTTP 204 with `curl -i http://api.localhost:4000/health`. Substitute the actual port. For the private variant use `http://orders.localhost:4000/health`. Preserve the project's existing dependencies and verify its tests with `encore test`.
 
-Control which endpoints middleware applies to:
-
-```typescript
-// Apply to all endpoints
-middleware({ target: { all: true } }, handler);
-
-// Apply only to authenticated endpoints
-middleware({ target: { auth: true } }, handler);
-
-// Apply only to exposed (public) endpoints
-middleware({ target: { expose: true } }, handler);
-
-// Apply to raw endpoints only
-middleware({ target: { isRaw: true } }, handler);
-
-// Apply to streaming endpoints only
-middleware({ target: { isStream: true } }, handler);
-
-// Apply to endpoints with specific tags
-middleware({ target: { tags: ["admin", "internal"] } }, handler);
-```
-
-### Middleware Request Object
-
-The request object provides access to:
-
-```typescript
-const myMiddleware = middleware(
-  { target: { all: true } },
-  async (req, next) => {
-    // For typed and streaming APIs
-    const meta = req.requestMeta;  // { method, path, pathParams }
-
-    // For raw endpoints
-    const rawReq = req.rawRequest;
-    const rawRes = req.rawResponse;
-
-    // For streaming endpoints
-    const stream = req.stream;
-
-    // Custom data to pass to handlers
-    req.data = { startTime: Date.now() };
-
-    const resp = await next(req);
-
-    // Modify response headers
-    resp.header.set("X-Response-Time", `${Date.now() - req.data.startTime}ms`);
-
-    return resp;
-  }
-);
-```
-
-## Guidelines
-
-- Services cannot be nested within other services
-- Start with one service, split when there's a clear reason
-- Use `~encore/clients` for cross-service calls (never direct imports)
-- Each service can have its own database
-- Service names should be lowercase, descriptive
-- Don't create services just for code organization - use folders instead
+[Cloud SDK reference](https://github.com/encoredev/skills/tree/main/skills/encore-service)
