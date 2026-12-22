@@ -5,7 +5,7 @@ description: "Create a TypeScript app with the Encore Cloud SDK and verify it lo
 
 # Start a TypeScript app
 
-Install the [Encore CLI](https://encore.dev/docs/installation) and Node.js. From the parent directory for a new project, run
+Install the [Encore CLI](https://encore.dev/docs/installation) and [Bun](https://bun.sh/docs/installation). The `hello-world-typescript` template uses Bun. For an existing Node.js server, keep Node.js and follow `encore-service` instead. From the parent directory for a new project, run
 
 ```sh
 encore app new demo --template hello-world-typescript

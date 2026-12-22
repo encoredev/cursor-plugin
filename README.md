@@ -4,13 +4,15 @@ Use the [Encore Cloud SDK](https://encore.dev/docs) in Cursor to run a backend a
 
 ## Set up Cursor
 
-1. [Install the Encore CLI](https://encore.dev/docs/quick-start) and check that `encore` is on Cursor's PATH.
+1. [Install the Encore CLI](https://encore.dev/docs/installation) and check that `encore` is on Cursor's PATH.
 2. Install the Encore plugin from Cursor Marketplace. In Cursor's MCP settings, check that `encore-mcp` is enabled. Keep one Encore server across your plugin, user and workspace settings.
 3. Open the app folder in Cursor. Ask the agent to list the services and the routes each gateway exposes.
 
 The plugin starts [Encore MCP](https://encore.dev/docs/mcp) with `encore mcp`. A single server handles all workspaces. Local tools take an absolute app path and can start the components they need. To grant the agent access to deployed environments, run `encore mcp login` separately and select the apps and permissions.
 
 ## Start from scratch
+
+The [TypeScript starter](https://github.com/encoredev/examples/tree/cloud-sdk/apps/hello-world-typescript) uses [Bun](https://bun.sh/docs/installation). If you already have a Node.js server, skip to the existing project instructions and keep Node.js.
 
 ```sh
 encore app new demo --template hello-world-typescript
