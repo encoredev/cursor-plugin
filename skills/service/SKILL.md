@@ -21,7 +21,7 @@ For a service named `orders`, add `encore.service.json` beside `server.ts`.
 }
 ```
 
-Reuse the `api` gateway or create `gateway/encore.gateway.json` at the app root containing `{"name": "api"}`. This example exposes only `/health`. Omit `expose` and the gateway for a private service.
+Reuse the `api` gateway if it exists. Otherwise create `encore.gateway.json` containing `{"name": "api"}` beside `encore.service.json`. For multiple services in separate directories, place `gateway/encore.gateway.json` in a sibling directory, alongside `orders/`. A gateway and a service may share one directory. Nesting either directory inside the other causes `ENC0020`. This example exposes only `/health`. Omit `expose` and the gateway for a private service.
 
 For Express, replace `app.listen(...)` with `await run(app)` from `@encore.dev/sdk` after registering middleware and routes. The example uses Express with ES modules and a Node version that strips TypeScript types by default (22.18+). If the project already has a dev script, use the manifest’s `dev.script` setting to run it.
 
@@ -36,6 +36,6 @@ app.get("/health", (_req, res) => {
 await run(app);
 ```
 
-Run `encore run` and check for HTTP 204 with `curl -i http://api.localhost:4000/health`. Substitute the actual port. For the private variant use `http://localhost:4000/orders/health`. Preserve the project's existing dependencies and verify its tests with `encore test`.
+Run `encore run` and check for HTTP 204 with `curl -i http://api.localhost:4000/health`. Substitute the actual port. For the private variant use `http://orders.localhost:4000/health`. Preserve the project's existing dependencies and verify its tests with `encore test`.
 
 [Cloud SDK reference](https://github.com/encoredev/skills/tree/main/skills/encore-service)

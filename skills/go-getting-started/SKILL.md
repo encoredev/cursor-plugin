@@ -5,7 +5,7 @@ description: "Create a Go app with the Encore Cloud SDK and verify it locally."
 
 # Start a Go app
 
-Install the [Encore CLI](https://encore.dev/docs/quick-start) and Go. From the parent directory for a new project, run
+Install the [Encore CLI](https://encore.dev/docs/installation) and Go. From the parent directory for a new project, run
 
 ```sh
 encore app new demo --template hello-world-go
